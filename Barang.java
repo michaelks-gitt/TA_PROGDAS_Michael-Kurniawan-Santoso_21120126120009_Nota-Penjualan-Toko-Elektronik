@@ -1,41 +1,23 @@
-class Barang {
-   private String kode;
-   private String nama;
-   private long harga;
-   private int stok;
+// ---------------------------------------------------------------
+// CLASS Barang (induk) - contoh enkapsulasi (atribut private)
+// ---------------------------------------------------------------
+public class Barang {
+    private String kode;
+    private String nama;
+    private long harga;   // long supaya aman untuk nilai jutaan
 
-   public Barang(String var1, String var2, long var3, int var5) {
-      this.kode = var1;
-      this.nama = var2;
-      this.harga = var3;
-      this.stok = var5;
-   }
+    public Barang(String kode, String nama, long harga) {
+        this.kode = kode;
+        this.nama = nama;
+        this.harga = harga;
+    }
 
-   public String getKode() {
-      return this.kode;
-   }
+    public String getKode() { return kode; }
+    public String getNama() { return nama; }
+    public long getHarga()  { return harga; }
 
-   public String getNama() {
-      return this.nama;
-   }
-
-   public long getHarga() {
-      return this.harga;
-   }
-
-   public int getStok() {
-      return this.stok;
-   }
-
-   public void kurangiStok(int var1) {
-      this.stok -= var1;
-   }
-
-   public void tambahStok(int var1) {
-      this.stok += var1;
-   }
-
-   public String info() {
-      return this.nama;
-   }
+    // Method yang akan di-override oleh class turunan
+    public String info() {
+        return nama;
+    }
 }
