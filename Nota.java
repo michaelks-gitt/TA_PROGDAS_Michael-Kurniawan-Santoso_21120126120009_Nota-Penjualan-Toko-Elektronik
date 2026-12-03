@@ -2,97 +2,104 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-class Nota {
-   private int nomor;
-   private LocalDate tanggal;
-   private String namaUsaha;
-   private ItemTransaksi[] items;
+// ---------------------------------------------------------------
+// CLASS Nota - satu transaksi lengkap
+// ---------------------------------------------------------------
+public class Nota {
+    private int nomor;
+    private LocalDate tanggal;
+    private String namaUsaha;
+    private ItemTransaksi[] items;   // array item
 
-   public Nota(int var1, LocalDate var2, String var3, ItemTransaksi[] var4) {
-      this.nomor = var1;
-      this.tanggal = var2;
-      this.namaUsaha = var3;
-      this.items = var4;
-   }
+    public Nota(int nomor, LocalDate tanggal, String namaUsaha, ItemTransaksi[] items) {
+        this.nomor = nomor;
+        this.tanggal = tanggal;
+        this.namaUsaha = namaUsaha;
+        this.items = items;
+    }
 
-   public int getNomor() {
-      return this.nomor;
-   }
+    public int getNomor() { return nomor; }
 
-   public long hitungTotalKotor() {
-      long var1 = 0L;
+    // Function: total seluruh subtotal (sebelum diskon)
+    public long hitungTotalKotor() {
+        long total = 0;
+        for (int i = 0; i < items.length; i++) {
+            total += items[i].hitungSubtotal();
+        }
+        return total;
+    }
 
-      for(int var3 = 0; var3 < this.items.length; ++var3) {
-         var1 += this.items[var3].hitungSubtotal();
-      }
+    // Function: persentase diskon ditentukan dengan PENGKONDISIAN
+    public int tentukanPersenDiskon() {
+        long total = hitungTotalKotor();
+        if (total >= 10_000_000) {
+            return 5;
+        } else if (total >= 5_000_000) {
+            return 2;
+        } else {
+            return 0;
+        }
+    }
 
-      return var1;
-   }
+    public long hitungDiskon() {
+        return hitungTotalKotor() * tentukanPersenDiskon() / 100;
+    }
 
-   public int tentukanPersenDiskon() {
-      long var1 = this.hitungTotalKotor();
-      if (var1 >= 10000000L) {
-         return 5;
-      } else {
-         return var1 >= 5000000L ? 2 : 0;
-      }
-   }
+    public long hitungTotalAkhir() {
+        return hitungTotalKotor() - hitungDiskon();
+    }
 
-   public long hitungDiskon() {
-      return this.hitungTotalKotor() * (long)this.tentukanPersenDiskon() / 100L;
-   }
+    // Function: membuat teks nota yang siap ditampilkan / dicetak
+    public String buatTeks() {
+        final int LEBAR = 44;
+        String garis = "=".repeat(LEBAR) + "\n";
+        String garisPutus = "-".repeat(LEBAR) + "\n";
+        StringBuilder sb = new StringBuilder();
 
-   public long hitungTotalAkhir() {
-      return this.hitungTotalKotor() - this.hitungDiskon();
-   }
+        sb.append(garis);
+        // Nama usaha bersifat opsional: hanya dicetak jika diisi
+        if (!namaUsaha.isEmpty()) {
+            sb.append(tengah(namaUsaha.toUpperCase(), LEBAR)).append("\n");
+        }
+        sb.append(tengah("NOTA PENJUALAN", LEBAR)).append("\n");
+        sb.append(garis);
+        sb.append("No. Nota : ").append(String.format("%04d", nomor)).append("\n");
+        sb.append("Tanggal  : ").append(tanggal.format(
+                DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.forLanguageTag("id-ID")))).append("\n");
+        sb.append(garisPutus);
 
-   public String buatTeks() {
-      String var1 = "=".repeat(44) + "\n";
-      String var2 = "-".repeat(44) + "\n";
-      StringBuilder var3 = new StringBuilder();
-      var3.append(var1);
-      if (!this.namaUsaha.isEmpty()) {
-         var3.append(this.tengah(this.namaUsaha.toUpperCase(), 44)).append("\n");
-      }
+        for (int i = 0; i < items.length; i++) {
+            ItemTransaksi it = items[i];
+            sb.append(it.getBarang().info()).append("\n");
+            String kiri = "  " + it.getJumlah() + " x " + formatRupiah(it.getBarang().getHarga());
+            sb.append(String.format("%-24s%20s", kiri, formatRupiah(it.hitungSubtotal()))).append("\n");
+        }
 
-      var3.append(this.tengah("NOTA PENJUALAN", 44)).append("\n");
-      var3.append(var1);
-      var3.append("No. Nota : ").append(String.format("%04d", this.nomor)).append("\n");
-      var3.append("Tanggal  : ").append(this.tanggal.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale.forLanguageTag("id-ID")))).append("\n");
-      var3.append(var2);
+        sb.append(garisPutus);
+        sb.append(String.format("%-24s%20s", "Total", formatRupiah(hitungTotalKotor()))).append("\n");
 
-      for(int var4 = 0; var4 < this.items.length; ++var4) {
-         ItemTransaksi var5 = this.items[var4];
-         var3.append(var5.getBarang().getNama()).append("\n");
-         int var10000 = var5.getJumlah();
-         String var6 = "  " + var10000 + " x " + formatRupiah(var5.getBarang().getHarga());
-         var3.append(String.format("%-24s%20s", var6, formatRupiah(var5.hitungSubtotal()))).append("\n");
-      }
+        // Diskon hanya ditampilkan jika ada
+        if (tentukanPersenDiskon() > 0) {
+            sb.append(String.format("%-24s%20s", "Diskon " + tentukanPersenDiskon() + "%",
+                    "-" + formatRupiah(hitungDiskon()))).append("\n");
+        }
 
-      var3.append(var2);
-      var3.append(String.format("%-24s%20s", "Total", formatRupiah(this.hitungTotalKotor()))).append("\n");
-      if (this.tentukanPersenDiskon() > 0) {
-         var3.append(String.format("%-24s%20s", "Diskon " + this.tentukanPersenDiskon() + "%", "-" + formatRupiah(this.hitungDiskon()))).append("\n");
-      }
+        sb.append(garis);
+        sb.append(String.format("%-24s%20s", "TOTAL BAYAR", formatRupiah(hitungTotalAkhir()))).append("\n");
+        sb.append(garis);
+        sb.append(tengah("Terima kasih atas kunjungan Anda", LEBAR)).append("\n");
+        return sb.toString();
+    }
 
-      var3.append(var1);
-      var3.append(String.format("%-24s%20s", "TOTAL BAYAR", formatRupiah(this.hitungTotalAkhir()))).append("\n");
-      var3.append(var1);
-      var3.append(this.tengah("Terima kasih atas kunjungan Anda", 44)).append("\n");
-      return var3.toString();
-   }
+    // Function bantu: menengahkan teks
+    private String tengah(String teks, int lebar) {
+        int spasi = (lebar - teks.length()) / 2;
+        if (spasi < 0) spasi = 0;
+        return " ".repeat(spasi) + teks;
+    }
 
-   private String tengah(String var1, int var2) {
-      int var3 = (var2 - var1.length()) / 2;
-      if (var3 < 0) {
-         var3 = 0;
-      }
-
-      String var10000 = " ".repeat(var3);
-      return var10000 + var1;
-   }
-
-   public static String formatRupiah(long var0) {
-      return String.format(Locale.forLanguageTag("id-ID"), "Rp%,d", var0);
-   }
+    // Function statis: format angka menjadi Rupiah, contoh Rp3.500.000
+    public static String formatRupiah(long nilai) {
+        return String.format(Locale.forLanguageTag("id-ID"), "Rp%,d", nilai);
+    }
 }
